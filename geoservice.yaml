@@ -8,16 +8,12 @@ extent:
 
 data_dir: ./data
 
-# Public demo: browsable but not modifiable. Refuses ingestion, sync, stored process
-# graphs, batch jobs and the /manage console; keeps the catalogue, the data endpoints,
-# the map viewer and synchronous `POST /result` execution.
+# Public demo: a reader of the data folder the private worker writes. It refuses ingestion,
+# sync, stored process graphs and batch jobs with 503, and keeps the catalogue, the data
+# endpoints, the web app and synchronous `POST /result` execution.
 #
 # Ingestion is an operator task run on the host — see "Ingesting data" in README.md.
-#
-# REQUIRES a version of open-geo-service that implements read-only mode. On a build
-# without it this key is silently ignored and the instance is fully writable. See the
-# pinning note in pyproject.toml.
-read_only: true
+role: reader
 
 # One instance plugin: the CLMS GPP dekadal dataset (plugins/rasters/clms_gpp.py). It is here
 # because it exercises two things the built-in datasets do not — a dekadal (irregular) cadence
