@@ -25,13 +25,13 @@ precipitation, and the country extent keeps the ingested stores small.
 | Client | URL |
 | --- | --- |
 | Browser, API overview | <https://geoservice.dhis2.org/nepal/> |
-| Map viewer | <https://geoservice.dhis2.org/nepal/map> |
+| Web app and map viewer | <https://geoservice.dhis2.org/nepal/app/>, <https://geoservice.dhis2.org/nepal/app/map> |
 | API docs | <https://geoservice.dhis2.org/nepal/docs> |
 | STAC catalogue (STAC Browser, QGIS, pystac) | <https://geoservice.dhis2.org/nepal/stac/catalog.json> |
 | openEO (Python client, Web Editor) | `https://geoservice.dhis2.org/nepal` |
 | GeoLibre plugin | `https://geoservice.dhis2.org/nepal` as the service URL |
 | Datasets and feature collections | `/datasets`, `/collections`, `/features` |
-| Zarr stores (zarr-layer, xarray) | `/zarr/{dataset_id}` |
+| Icechunk repositories (xarray, GDAL 3.14) | the `icechunk` asset of each raster's STAC collection |
 
 ```python
 import openeo
@@ -77,28 +77,25 @@ daily-from-hourly), ERA5-HEAT UTCI, CHIRPS3 (daily and monthly), WorldPop (total
 and population change), Copernicus DEM, and 1991–2020 normals and anomalies for ERA5-Land and
 CHIRPS3.
 
-## Read-only
+## A reader
 
-`geoservice.yaml` sets `read_only: true`. Visitors can browse and compute; nobody can
-change anything.
+`geoservice.yaml` sets `role: reader`: the public container serves the data folder that the
+private worker writes. Visitors can browse and compute; nobody can change anything.
 
 | | |
 | --- | --- |
-| **Open** | `/collections`, `/stac`, `/datasets`, `/processes`, `/process_graphs`, `/extent`, `/zarr/…`, `/icechunk/…`, the landing page, `/map`, and `POST /result` |
-| **Refused (403)** | ingestion and sync, the `/manage` console, `PUT`/`DELETE /process_graphs/{id}`, and batch jobs |
+| **Open** | `/collections`, `/stac`, `/datasets`, `/processes`, `/extent`, the web app at `/app/`, and `POST /result` |
+| **Refused (503)** | ingestion and sync, schedules, storing process graphs, and batch jobs |
 
 `POST /result` stays open because it is how anyone actually *uses* the instance — it is a
 POST only because the process graph travels in the request body, and it cannot publish a
-dataset. Batch jobs are closed entirely rather than made read-only: there is no request
-identity yet, so the job namespace would be shared between visitors.
+dataset.
 
-`GET /info` reports `read_only`, and the openEO capabilities document at `GET /?f=json`
+`GET /info` reports `role: reader`, and the openEO capabilities document at `GET /?f=json`
 omits the endpoints that would refuse, so clients discover the reduced surface rather than
-finding it by failing.
+finding it by failing. The web app leaves out its forms.
 
-> **Check this after every deploy.** `read_only` is an ordinary config key, so a build of
-> open-geo-service that predates read-only mode ignores it silently and serves a fully
-> writable instance:
+> **Check this after every deploy:**
 >
 > ```bash
 > make verify BASE=https://geoservice.dhis2.org/nepal
@@ -113,7 +110,7 @@ dependencies.
 
 ```bash
 make docker-run           # http://127.0.0.1:8003, foreground
-make verify               # confirm it is up and read-only
+make verify               # confirm it is up and a reader
 ```
 
 No `.env` is needed to serve. `PORT` selects the published host port, and
@@ -136,9 +133,9 @@ make verify BASE=https://geoservice.dhis2.org/nepal
 
 ## Ingesting data
 
-Read-only applies to HTTP, so ingestion is an operator task, not something a visitor can
-trigger. This is what lets the switch be absolute: there is no exemption, token or trusted
-header that could be misconfigured into a bypass.
+The public container is a reader, so ingestion is an operator task, not something a visitor
+can trigger: there is no exemption, token or trusted header that could be misconfigured into a
+bypass.
 
 Ingest **through a container on the deploy host**, writing to the same data directory the
 public container serves. The artifact registry records absolute paths, so a store ingested
@@ -164,31 +161,33 @@ owner-only file (for example `worker.env`) that only the ingesting container rea
 ### Private writable worker
 
 The hosted demo runs a second Compose project next to the public one: the same image and
-data directory, with `read_only: false`, the scheduler enabled, the credentials from
+data directory, as the instance's one writer, with the scheduler enabled, the credentials from
 `worker.env`, and a port bound to `127.0.0.1` only. It is not routed by the reverse proxy,
 so it is reachable only through an SSH tunnel:
 
 ```bash
 ssh -N -L 8013:127.0.0.1:8013 <deploy-host>
-# then http://localhost:8013/manage, or the API at http://localhost:8013
+# then http://localhost:8013/app/, or the API at http://localhost:8013
 ```
 
-Its config is `geoservice.yaml` with two changes:
+Its config is `geoservice.yaml` without `role: reader` (the writer is the default role) and
+with the scheduler on:
 
 ```yaml
-read_only: false
 scheduler:
   enabled: true
 ```
 
 The worker is the only process that runs sync schedules; Open Geo Service allows exactly
-one scheduling process per data directory. Create the schedules from each dataset's
-**Schedule** tab in `/manage`, or with `POST /schedules/sync`. After rebuilding the public
-image, run `docker compose up -d` in the worker's project too, so both run the same build.
+one scheduling process per data directory. Create the schedules from each dataset's page in the
+web app at `/app/`, or with `POST /schedules/sync`. After rebuilding the public image, run
+`docker compose up -d` in the worker's project too, and before the public one, so both run the
+same build and the writer has upgraded the state database the reader reads.
 
 ### Throwaway container
 
-For a one-off ingest without a long-running writable process:
+For a one-off ingest without a long-running writable process. One process writes to the data
+folder, so stop the worker first; a second writer is refused.
 
 ```bash
 set -a; . ./worker.env; set +a
@@ -227,7 +226,7 @@ Operating rules for AI coding assistants maintaining the deployment are in
   point at the internal host.
 - **CORS** is already permissive on the data and STAC routes, which is what browser clients
   (GeoLibre, STAC Browser, the openEO editor) need cross-origin.
-- **Read-only protects integrity, not availability.** `POST /result` is still an unbounded
+- **A reader protects integrity, not availability.** `POST /result` is still an unbounded
   compute endpoint. A public deployment should sit behind a reverse proxy that allowlists
   the open routes — an allowlist, not a denylist, so routes added in a later release aren't
   permitted by default — and applies request timeouts, body-size limits and per-IP rate

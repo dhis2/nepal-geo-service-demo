@@ -12,14 +12,14 @@ directory:
 
 | Project | Role | Reachable |
 | --- | --- | --- |
-| public (`compose.yml` + `compose.override.yml`) | `read_only: true`, serves visitors | via the reverse proxy |
-| worker | `read_only: false`, scheduler on, ingestion credentials | `127.0.0.1:8013` on the host, via an SSH tunnel |
+| public (`compose.yml` + `compose.override.yml`) | `role: reader`, serves visitors | via the reverse proxy |
+| worker | the writer (the default role), scheduler on, ingestion credentials | `127.0.0.1:8013` on the host, via an SSH tunnel |
 
 ## Rules
 
-- **The public container stays read-only.** Never set `read_only: false` in
+- **The public container stays a reader.** Never remove `role: reader` from
   `geoservice.yaml`, and never route or publish the worker's port. All writes go
-  through the worker.
+  through the worker, the instance's one writer.
 - **Only the worker runs schedules.** Open Geo Service allows one scheduling process per
   data directory.
 - **Credentials live in `worker.env`, owner-only, never in `.env`.** Compose reads `.env`
@@ -39,14 +39,16 @@ directory:
 # public project
 git pull
 docker compose build --pull
+# worker project first, so both run the same image (only when no ingestion is running);
+# the writer upgrades the state database that the reader then reads
 docker compose up -d
-# worker project, so both run the same image (only when no ingestion is running)
+# public project
 docker compose up -d
 # from anywhere
 make verify BASE=https://geoservice.dhis2.org/nepal
 ```
 
-`make verify` must report `read_only: True` and `ingest 403 : yes`. If it does not, stop the
+`make verify` must report `role : reader` and `ingest 503 : yes`. If it does not, stop the
 public container and report it; do not leave a writable public instance running.
 
 Tag the running image before rebuilding (`docker tag <image>:latest <image>:pre-YYYY-MM-DD`)

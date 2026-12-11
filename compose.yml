@@ -7,9 +7,9 @@ services:
       - "${PORT:-8003}:8003"
     environment:
       GEOSERVICE_BASE_URL: ${GEOSERVICE_BASE_URL:-}
-      # Ingestion credentials, for /manage on an instance with read_only: false. Empty
-      # unless set in .env -- so keep .env off the deploy host, where read_only makes
-      # them unusable anyway.
+      # Ingestion credentials, for an instance run as the writer. Empty unless set in
+      # .env -- so keep .env off the deploy host, where the public container is a reader
+      # and cannot use them anyway.
       CDSE_S3_ACCESS_KEY: ${CDSE_S3_ACCESS_KEY:-}
       CDSE_S3_SECRET_KEY: ${CDSE_S3_SECRET_KEY:-}
       ECMWF_DATASTORES_URL: ${ECMWF_DATASTORES_URL:-}

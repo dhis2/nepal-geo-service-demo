@@ -23,11 +23,11 @@ test: ## Run the plugin contract checks (no network, no credentials)
 		sh -c 'uv pip install --python /app/.venv/bin/python -q pytest pyyaml && \
 			PYTHONPATH=/app/plugins python -m pytest /app/tests -q'
 
-verify: ## Check the instance is up and actually read-only (BASE=https://... for a deployed one)
+verify: ## Check the instance is up and is a reader (BASE=https://... for a deployed one)
 	@base=$(BASE); \
-	printf 'read_only  : '; curl -sf $$base/info | python3 -c 'import sys,json;print(json.load(sys.stdin)["read_only"])'; \
+	printf 'role       : '; curl -sf $$base/info | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["role"], "| version", d["app_version"])'; \
 	printf 'extent     : '; curl -sf $$base/extent | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["name"], d["bbox"])'; \
-	printf 'ingest 403 : '; test "$$(curl -s -o /dev/null -w '%{http_code}' -X POST $$base/ingestions -H 'Content-Type: application/json' -d '{}')" = 403 && echo yes || echo "NO -- instance is writable!"; \
+	printf 'ingest 503 : '; test "$$(curl -s -o /dev/null -w '%{http_code}' -X POST $$base/ingestions -H 'Content-Type: application/json' -d '{}')" = 503 && echo yes || echo "NO -- instance is writable!"; \
 	printf 'datasets   : '; curl -sf $$base/datasets | python3 -c 'import sys,json;print(len(json.load(sys.stdin).get("items",[])), "published")'
 
 .PHONY: help docker-build docker-run docker-start docker-stop test verify
