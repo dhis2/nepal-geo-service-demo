@@ -1,0 +1,138 @@
+# Normals and anomalies of the built-in CHIRPS3 and ERA5-Land monthly data, kept current after
+# each sync of their source. Core shipped these until 2026-12; each instance now defines its own.
+
+- id: chirps3_precipitation_monthly_normal_1991_2020
+  name: Precipitation monthly normal (CHIRPS3, 1991–2020)
+  short_name: Precipitation monthly normal
+  description: >-
+    Average CHIRPS monthly rainfall total for each calendar month over 1991-2020. The baseline a
+    monthly anomaly is measured against.
+  variable: precip
+  period_type: climatology
+  sync:
+    kind: static
+  units: mm
+  source: Derived (climate_normal workflow)
+  produced_by: climate_normal
+  license: CC-BY-4.0
+  providers:
+    - name: UCSB Climate Hazards Center
+      url: https://www.chc.ucsb.edu/data/chirps
+  display:
+    colormap: blues
+    range: [0, p98]
+    nodata: -9999.0
+
+- id: chirps3_precipitation_monthly_anomaly_1991_2020
+  name: Precipitation monthly anomaly (CHIRPS3, vs 1991–2020 normal)
+  short_name: Precipitation monthly anomaly
+  description: >-
+    A month's CHIRPS rainfall total minus its 1991-2020 normal. Negative is drier than usual,
+    positive wetter.
+  variable: precip
+  period_type: monthly
+  sync:
+    kind: static
+  units: mm
+  source: Derived (climate_anomaly workflow)
+  # Refreshed after each update of chirps3_precipitation_monthly, once the anomaly was created.
+  produced_by:
+    workflow: climate_anomaly
+    arguments:
+      observed_dataset_id: chirps3_precipitation_monthly
+      normal_dataset_id: chirps3_precipitation_monthly_normal_1991_2020
+      variable: precip
+    refresh_on: observed_dataset_id
+  license: CC-BY-4.0
+  providers:
+    - name: UCSB Climate Hazards Center
+      url: https://www.chc.ucsb.edu/data/chirps
+  display:
+    colormap: RdBu
+    midpoint: 0
+    nodata: -9999.0
+
+- id: chirps3_precipitation_monthly_relative_anomaly_1991_2020
+  name: Precipitation monthly relative anomaly (CHIRPS3, vs 1991–2020 normal)
+  short_name: Precipitation monthly anomaly (%)
+  description: >-
+    How far a month's CHIRPS rainfall sits from its 1991-2020 normal, as a percentage of that
+    normal. Negative is drier than usual, positive wetter.
+  variable: precip
+  period_type: monthly
+  sync:
+    kind: static
+  units: "%"
+  source: Derived (climate_anomaly workflow, method=relative)
+  # Refreshed after each update of chirps3_precipitation_monthly, once the anomaly was created.
+  produced_by:
+    workflow: climate_anomaly
+    arguments:
+      observed_dataset_id: chirps3_precipitation_monthly
+      normal_dataset_id: chirps3_precipitation_monthly_normal_1991_2020
+      variable: precip
+      method: relative
+    refresh_on: observed_dataset_id
+  license: CC-BY-4.0
+  providers:
+    - name: UCSB Climate Hazards Center
+      url: https://www.chc.ucsb.edu/data/chirps
+  display:
+    colormap: RdBu
+    midpoint: 0
+    # Fixed for the same reason as the daily relative anomaly.
+    range: [-100.0, 100.0]
+    nodata: -9999.0
+
+- id: era5land_temperature_monthly_normal_1991_2020
+  name: 2m temperature monthly normal (ERA5-Land, 1991–2020)
+  short_name: Temperature monthly normal
+  description: >-
+    Average ERA5-Land temperature for each calendar month over 1991-2020. The baseline a monthly
+    anomaly is measured against.
+  variable: t2m
+  period_type: climatology
+  sync:
+    kind: static
+  units: degC
+  source: Derived (climate_normal workflow)
+  produced_by: climate_normal
+  license:
+    name: Licence to Use Copernicus Products
+    url: https://apps.ecmwf.int/datasets/licences/copernicus/
+  providers:
+    - name: Copernicus Climate Change Service (C3S)
+      url: https://climate.copernicus.eu/
+  display:
+    colormap: rdbu_r
+    midpoint: 0
+
+- id: era5land_temperature_monthly_anomaly_1991_2020
+  name: 2m temperature monthly anomaly (ERA5-Land, vs 1991–2020 normal)
+  short_name: Temperature monthly anomaly
+  description: >-
+    A month's ERA5-Land temperature minus its 1991-2020 normal. Negative is colder than usual,
+    positive warmer.
+  variable: t2m
+  period_type: monthly
+  sync:
+    kind: static
+  units: degC
+  source: Derived (climate_anomaly workflow)
+  # Refreshed after each update of era5land_temperature_monthly, once the anomaly was created.
+  produced_by:
+    workflow: climate_anomaly
+    arguments:
+      observed_dataset_id: era5land_temperature_monthly
+      normal_dataset_id: era5land_temperature_monthly_normal_1991_2020
+      variable: t2m
+    refresh_on: observed_dataset_id
+  license:
+    name: Licence to Use Copernicus Products
+    url: https://apps.ecmwf.int/datasets/licences/copernicus/
+  providers:
+    - name: Copernicus Climate Change Service (C3S)
+      url: https://climate.copernicus.eu/
+  display:
+    colormap: rdbu_r
+    midpoint: 0

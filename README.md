@@ -50,15 +50,15 @@ connection = openeo.connect("https://geoservice.dhis2.org/nepal")
 | `nepal_country`, `nepal_provinces`, `nepal_districts` | Overture Maps boundaries, see below |
 
 The monthly datasets are kept current by scheduled sync (see [Ingesting data](#ingesting-data)),
-and their anomalies by the recipes Open Geo Service ships for them: when a source gains a
-month, the worker recomputes its anomalies over the full coverage.
+and their anomalies by the recipes in `plugins/rasters/climate_normals.yaml`: when a source
+gains a month, the worker recomputes its anomalies over the full coverage.
 `GET /data-sources` lists everything this instance could ingest, with parameters.
 
 ## Almost entirely stock Open Geo Service
 
-Everything here is built in **except one dataset plugin and one boundary template**, so what
-you see is close to what a stock install does, with very little instance-specific code to keep
-working as the core service moves.
+Everything here is built in **except one dataset plugin, one boundary template and the
+templates of the normals and anomalies**, so what you see is close to what a stock install
+does, with very little instance-specific code to keep working as the core service moves.
 
 The exception is `plugins/rasters/clms_gpp.py` — CLMS Gross Primary Production. It
 demonstrates two things no built-in does: a **dekadal** cadence, where the third dekad of a
@@ -72,10 +72,13 @@ collection each: `nepal_country` (1 feature), `nepal_provinces` (7) and `nepal_d
 (77). It configures the built-in `overture` provider and needs no credentials. The data is
 ODbL-1.0: © OpenStreetMap contributors, © Overture Maps Foundation.
 
+`plugins/rasters/climate_normals.yaml` describes the 1991–2020 monthly normals and anomalies
+of CHIRPS3 precipitation and ERA5-Land temperature. Open Geo Service makes them with its
+`climate_normal` and `climate_anomaly` workflows, and each anomaly's recipe recomputes it after
+its source syncs.
+
 The built-in data sources cover ERA5-Land (temperature and precipitation, daily, monthly and
-daily-from-hourly), ERA5-HEAT UTCI, CHIRPS3 (daily and monthly), WorldPop (total population
-and population change), Copernicus DEM, and 1991–2020 normals and anomalies for ERA5-Land and
-CHIRPS3.
+daily-from-hourly), ERA5-HEAT UTCI, CHIRPS3 (daily and monthly), WorldPop and Copernicus DEM.
 
 ## A reader
 
