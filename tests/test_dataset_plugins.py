@@ -33,6 +33,8 @@ def _templates() -> list[dict[str, Any]]:
 
 
 _TEMPLATES = _templates()
+# A normal or anomaly is made by an Open Geo Service workflow (`produced_by`), not fetched by a plugin.
+_FETCHED = [t for t in _TEMPLATES if "produced_by" not in t]
 
 
 def test_templates_are_present() -> None:
@@ -40,7 +42,7 @@ def test_templates_are_present() -> None:
     assert _TEMPLATES, f"no dataset templates found under {_DATASETS_DIR}"
 
 
-@pytest.mark.parametrize("template", _TEMPLATES, ids=lambda t: str(t.get("id")))
+@pytest.mark.parametrize("template", _FETCHED, ids=lambda t: str(t.get("id")))
 class TestDeclaredPlugin:
     def test_plugin_imports_and_satisfies_the_contract(self, template: dict[str, Any]) -> None:
         path = (template.get("ingestion") or {}).get("plugin")
