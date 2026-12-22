@@ -74,8 +74,10 @@ ODbL-1.0: © OpenStreetMap contributors, © Overture Maps Foundation.
 
 `plugins/rasters/climate_normals.yaml` describes the 1991–2020 monthly normals and anomalies
 of CHIRPS3 precipitation and ERA5-Land temperature. Open Geo Service makes them with its
-`climate_normal` and `climate_anomaly` workflows, and each anomaly's recipe recomputes it after
-its source syncs.
+`climate_normal` and `climate_anomaly` workflows, from a recipe in each template: a normal's
+recipe fixes the 1991–2020 reference period, and each anomaly's recipe recomputes it after its
+source syncs. With a recipe, each can be created from its data source page or with
+`POST /ingestions`, once the datasets it is computed from are there.
 
 The built-in data sources cover ERA5-Land (temperature and precipitation, daily, monthly and
 daily-from-hourly), ERA5-HEAT UTCI, CHIRPS3 (daily and monthly), WorldPop and Copernicus DEM.

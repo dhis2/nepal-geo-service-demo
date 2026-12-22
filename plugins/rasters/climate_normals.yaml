@@ -1,5 +1,6 @@
-# Normals and anomalies of the built-in CHIRPS3 and ERA5-Land monthly data, kept current after
-# each sync of their source. Core shipped these until 2026-12; each instance now defines its own.
+# Normals and anomalies of the built-in CHIRPS3 and ERA5-Land monthly data. Each has a recipe, so
+# it can be created from its data source page or with POST /ingestions; the normals cover the fixed
+# 1991-2020 reference period, and the anomalies are kept current after each sync of their source.
 
 - id: chirps3_precipitation_monthly_normal_1991_2020
   name: Precipitation monthly normal (CHIRPS3, 1991–2020)
@@ -13,7 +14,13 @@
     kind: static
   units: mm
   source: Derived (climate_normal workflow)
-  produced_by: climate_normal
+  produced_by:
+    workflow: climate_normal
+    arguments:
+      dataset_id: chirps3_precipitation_monthly
+      variable: precip
+      temporal_extent: ["1991-01-01", "2020-12-31"]
+      frequency: month
   license: CC-BY-4.0
   providers:
     - name: UCSB Climate Hazards Center
@@ -96,7 +103,13 @@
     kind: static
   units: degC
   source: Derived (climate_normal workflow)
-  produced_by: climate_normal
+  produced_by:
+    workflow: climate_normal
+    arguments:
+      dataset_id: era5land_temperature_monthly
+      variable: t2m
+      temporal_extent: ["1991-01-01", "2020-12-31"]
+      frequency: month
   license:
     name: Licence to Use Copernicus Products
     url: https://apps.ecmwf.int/datasets/licences/copernicus/
