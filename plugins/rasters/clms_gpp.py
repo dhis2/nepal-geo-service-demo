@@ -37,6 +37,7 @@ _ASSET_KEY = "gpp300_gpp"
 _STAC_URL = "https://catalogue.dataspace.copernicus.eu/stac"
 _S3_BUCKET = "eodata"
 _VARIABLE = "gpp"
+_UNITS = "g C m-2 day-1"  # as clms_gpp.yaml declares them
 _FIRST_DEKAD = "2014-01-01"
 
 # CDSE's general S3 host. Keys issued against the OTC (Amsterdam) backend can answer
@@ -262,6 +263,8 @@ class ClmsGppPlugin(BaseDatasetPlugin):
             scale = float(da.attrs.get("scale_factor", da.encoding.get("scale_factor", 1.0)))
             offset = float(da.attrs.get("add_offset", da.encoding.get("add_offset", 0.0)))
             da = (da * scale + offset).astype("float32")
+            # The ingest refuses a variable whose units are missing or differ from the template's.
+            da.attrs["units"] = _UNITS
             # Materialise the range reads while the GDAL environment is still active.
             da = da.load()
 

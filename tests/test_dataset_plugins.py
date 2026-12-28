@@ -11,12 +11,17 @@ Nothing here touches the network or needs credentials.
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import MagicMock
 
+import numpy as np
 import pytest
+import rioxarray
+import xarray as xr
 import yaml
 from open_geo_service.shared.time import dekad_bounds, dekad_period_ids
 from open_geo_service.streaming import BaseDatasetPlugin
@@ -104,3 +109,24 @@ def test_periods_snap_to_whole_dekads() -> None:
 def test_periods_are_clamped_by_availability() -> None:
     """`cutoff` is how a request past the latest publication returns nothing, not an error."""
     assert dekad_period_ids("2030-01-01", "2030-12-31", cutoff="2026-07-01") == []
+
+
+def test_gpp_is_returned_in_the_units_its_template_declares(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The ingest refuses a variable without units, or in unknown units that differ from the template's."""
+    raster = xr.DataArray(
+        np.array([[[250.0, -1.0], [-2.0, 500.0]]], dtype="float32"),
+        dims=("band", "y", "x"),
+        coords={"band": [1], "y": [28.5, 27.5], "x": [83.5, 84.5]},
+        attrs={"scale_factor": 0.02, "units": "source spelling"},
+    ).rio.write_crs(4326)
+    monkeypatch.setattr(rioxarray, "open_rasterio", lambda *args, **kwargs: raster)
+    module = importlib.import_module("rasters.clms_gpp")
+    monkeypatch.setattr(module, "_cdse_credentials", lambda: ("key", "secret"))
+    plugin = module.ClmsGppPlugin()
+    plugin._items_by_date["2025-06-11"] = MagicMock()
+
+    ds = asyncio.run(plugin.fetch_period("2025-06-11", [83.0, 27.0, 85.0, 29.0]))
+
+    gpp = next(t for t in _TEMPLATES if t["id"] == "clms_gpp_dekadal")
+    assert ds["gpp"].attrs["units"] == gpp["units"]
+    np.testing.assert_allclose(ds["gpp"].values, [[[5.0, np.nan], [np.nan, 10.0]]])
