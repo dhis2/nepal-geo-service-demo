@@ -69,8 +69,10 @@ To check them:
    refresh job: its `logs` show the attempts, and the next update of the source starts a new
    one.
 
-Normals and anomalies are workflow outputs, not ingestable data sources: `POST /ingestions`
-refuses them. The worker config needs no `automation:` block; Open Geo Service refuses to start
+Normals and anomalies are computed by workflows, from the recipe in each template, not fetched.
+`POST /ingestions` with a normal's or an anomaly's id runs its recipe as an openEO job once the
+datasets it is computed from are published; the normals cover 1991–2020 and need no refresh,
+so only the anomalies are recomputed after a sync. The worker config needs no `automation:` block; Open Geo Service refuses to start
 with one.
 
 A published store appears on the public instance without a restart.
@@ -81,4 +83,4 @@ A published store appears on the public instance without a restart.
   about concurrent commits on a local filesystem are expected.
 - Public health: `GET /health` and `GET /info`.
 - What can be ingested: `GET /data-sources` on the worker. An entry without an ingestion
-  plugin (the normals and anomalies) is produced by a workflow job instead.
+  plugin (the normals and anomalies) is computed by its recipe instead.
